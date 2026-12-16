@@ -13,9 +13,8 @@ public class Reception {
         long start = System.nanoTime();
         Patient patient = PatientRegistration.ask(1);
         Doctor doctor = DoctorsSchedule.ask(1);
+        System.out.println(summaryLine(patient, doctor));
         long duration = millisSince(start);
-        System.out.println(patient.name() + " - " + patient.phone());
-        System.out.println(doctor.name() + " - " + doctor.specialization());
         System.out.println("took: " + duration + " ms");
         System.out.println();
     }
@@ -25,13 +24,14 @@ public class Reception {
         long start = System.nanoTime();
         CompletableFuture<Patient> futurePatient = CompletableFuture.supplyAsync(() -> PatientRegistration.ask(2));
         CompletableFuture<Doctor> futureDoctor = CompletableFuture.supplyAsync(() -> DoctorsSchedule.ask(2));
-        Patient patient = futurePatient.join();
-        Doctor doctor = futureDoctor.join();
+        System.out.println(futurePatient.thenCombine(futureDoctor,Reception::summaryLine).join());
         long duration = millisSince(start);
-        System.out.println(patient.name() + " - " + patient.phone());
-        System.out.println(doctor.name() + " - " + doctor.specialization());
         System.out.println("took: " + duration + " ms");
         System.out.println();
+    }
+
+    static String summaryLine(Patient patient, Doctor doctor) {
+        return patient.name() + " - " + patient.phone() + " -> " + doctor.name() + " - " + doctor.specialization();
     }
 
     static long millisSince(long startNanos) {
