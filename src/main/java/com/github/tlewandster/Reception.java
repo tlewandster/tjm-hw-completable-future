@@ -3,28 +3,36 @@ package com.github.tlewandster;
 import java.util.concurrent.CompletableFuture;
 
 public class Reception {
+
     public static void main(String[] args) {
-        fetchDataSequentially();
-        fetchDataAsync();
+        fetchDataSequentially(1);
+        fetchDataSequentially(2);
+        fetchDataAsync(3);
+        fetchDataAsync(4);
     }
 
-    static void fetchDataSequentially() {
+    static void fetchDataSequentially(int id) {
         System.out.println("Fetch data sequentially");
         long start = System.nanoTime();
-        Patient patient = PatientRegistration.ask(1);
-        Doctor doctor = DoctorsSchedule.ask(1);
+        Patient patient = PatientRegistration.ask(id);
+        Doctor doctor;
+        try {
+            doctor = DoctorsSchedule.ask(id);
+        } catch (IllegalStateException e) {
+            doctor = Doctor.unavailable(id);
+        }
         System.out.println(summaryLine(patient, doctor));
         long duration = millisSince(start);
         System.out.println("took: " + duration + " ms");
         System.out.println();
     }
 
-    static void fetchDataAsync() {
+    static void fetchDataAsync(int id) {
         System.out.println("Fetch data asynchronously");
         long start = System.nanoTime();
-        CompletableFuture<Patient> futurePatient = CompletableFuture.supplyAsync(() -> PatientRegistration.ask(2));
-        CompletableFuture<Doctor> futureDoctor = CompletableFuture.supplyAsync(() -> DoctorsSchedule.ask(2));
-        System.out.println(futurePatient.thenCombine(futureDoctor,Reception::summaryLine).join());
+        CompletableFuture<Patient> futurePatient = CompletableFuture.supplyAsync(() -> PatientRegistration.ask(id));
+        CompletableFuture<Doctor> futureDoctor = CompletableFuture.supplyAsync(() -> DoctorsSchedule.ask(id)).exceptionally(ex -> Doctor.unavailable(id));
+        System.out.println(futurePatient.thenCombine(futureDoctor, Reception::summaryLine).join());
         long duration = millisSince(start);
         System.out.println("took: " + duration + " ms");
         System.out.println();
